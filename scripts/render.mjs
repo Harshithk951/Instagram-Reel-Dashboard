@@ -100,23 +100,24 @@ function readItem(id) {
 }
 
 async function processItem(id, { dryRun, force }) {
-  const item = readItem(id);
-
-  // Idempotency check
-  const existing = findRow(RUN_DATE, id);
-  if (!force && existing && (existing.status === "rendered" || existing.status === "posted-manual")) {
-    emitEvent({ ts: Date.now(), id, stage: "skip", status: "done", detail: `already ${existing.status}` });
-    return;
-  }
-
-  const workDir = path.join(WORK_DIR_ROOT, RUN_DATE, id);
-  const outputDir = path.join(OUTPUT_DIR, RUN_DATE);
-  fs.mkdirSync(workDir, { recursive: true });
-  fs.mkdirSync(outputDir, { recursive: true });
-
+  let item, workDir, outputDir;
   let voicePath, words, durationSec, themeResult, chunks, bgmPath;
 
   try {
+    item = readItem(id);
+
+    // Idempotency check
+    const existing = findRow(RUN_DATE, id);
+    if (!force && existing && (existing.status === "rendered" || existing.status === "posted-manual")) {
+      emitEvent({ ts: Date.now(), id, stage: "skip", status: "done", detail: `already ${existing.status}` });
+      return;
+    }
+
+    workDir = path.join(WORK_DIR_ROOT, RUN_DATE, id);
+    outputDir = path.join(OUTPUT_DIR, RUN_DATE);
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.mkdirSync(outputDir, { recursive: true });
+
     // Stage B: TTS
     emitEvent({ ts: Date.now(), id, stage: "audio-start", status: "progress" });
     const ttsResult = await runTtsEngine(workDir, item.scriptText);

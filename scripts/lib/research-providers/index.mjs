@@ -1,3 +1,5 @@
+// TODO before daily posting: swap provider order to TAVILY→FIRECRAWL→EXA
+// Tavily is cheaper/more reliable for production. This order is for testing.
 import * as firecrawl from "./firecrawl.mjs";
 import * as tavily from "./tavily.mjs";
 import * as exa from "./exa.mjs";
