@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>{{STYLESHEET}}</style>
+  <style>
+    .editor-window { position:absolute; left:5%; right:5%; top:6%; bottom:18%; border-radius:12px; overflow:hidden; border:1px solid {{ACCENT}}44; background:{{BG_COLOR}}; }
+    .editor-titlebar { height:32px; background:{{ACCENT}}22; display:flex; align-items:center; padding:0 12px; gap:6px; }
+    .editor-dot { width:10px; height:10px; border-radius:50%; }
+    .editor-body { position:absolute; inset:32px 0 0 0; padding:16px; font-family:"SF Mono","Cascadia Code",monospace; font-size:14px; color:{{TEXT}}; line-height:1.8; }
+    .editor-tool { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); font-family:var(--font); font-size:13px; color:{{ACCENT}}; font-weight:600; letter-spacing:.3px; }
+    .editor-feature { font-family:var(--font); font-size:16px; font-weight:700; color:{{ACCENT}}; text-align:center; margin-bottom:8px; }
+  </style>
+</head>
+<body>
+<div id="reel" data-composition-id="reel" data-width="1080" data-height="1920"
+     data-start="0" data-duration="{{DURATION_SEC}}">
+
+  <div id="reel-bg" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="0"
+       style="position:absolute;inset:0;background:{{BG_COLOR}}">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 40%, {{ACCENT}}22 0%, transparent 70%);"></div>
+  </div>
+
+  <div id="ad-ui" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="5">
+    <div class="editor-window">
+      <div class="editor-titlebar">
+        <div class="editor-dot" style="background:#ff5f56"></div>
+        <div class="editor-dot" style="background:#ffbd2e"></div>
+        <div class="editor-dot" style="background:#27c93f"></div>
+      </div>
+      <div class="editor-body">
+        <div class="editor-feature">{{FEATURE}}</div>
+        <div>const <span style="color:{{ACCENT}}">newFeature</span> = await</div>
+        <div style="padding-left:20px">{{TOOL}}.<span style="color:{{ACCENT}}">release()</span>;</div>
+        <div style="padding-left:20px;color:{{ACCENT}}66">// try it now →</div>
+      </div>
+      <div class="editor-tool">{{TOOL}}</div>
+    </div>
+  </div>
+
+  <div id="reel-captions" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="10"
+       style="position:absolute;left:7.5%;right:7.5%;bottom:14%;text-align:center;">
+    {{CAPTION_SPANS}}
+  </div>
+
+  <audio src="{{VOICE_PATH}}" id="voice-track"  data-start="0" data-track-index="20"></audio>
+  <audio src="{{BGM_PATH}}"   id="bgm-track"    data-start="0" data-track-index="21" data-volume="0.15"></audio>
+</div>
+
+<script>
+(function(){
+  var tl = gsap.timeline({paused:true});
+  {{SEEDED_PRNG}}
+  var dur = {{DURATION_SEC}};
+
+  tl.fromTo(".editor-window", {opacity:0, y:30}, {opacity:1, y:0, duration:1.2, ease:"power3.out"}, 0);
+  tl.fromTo(".editor-body", {opacity:0}, {opacity:1, duration:0.8}, 0.6);
+  tl.fromTo(".editor-tool", {opacity:0, y:10}, {opacity:1, y:0, duration:0.6}, 1.0);
+
+  {{CAPTION_RAIL_JS}}
+  {{FADES_JS}}
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["reel"] = tl;
+})();
+</script>
+</body>
+</html>

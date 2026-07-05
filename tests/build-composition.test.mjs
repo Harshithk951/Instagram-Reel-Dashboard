@@ -57,6 +57,54 @@ describe("build-composition", () => {
     }, /Theme template not found/);
   });
 
+  it("replaces {{TOOL}} and {{FEATURE}} in ad templates", () => {
+    const workDir = mkdtempSync(path.join(tmpdir(), "comp-ad-"));
+    const chunks = [{ text: "hi", words: [{ text: "hi", id: "w-0", startSec: 0, endSec: 1 }], fontSize: 72, startSec: 0, endSec: 1 }];
+    const outPath = mod.buildComposition(
+      workDir, "2026-07-04", "ad-test", "ad-code-editor",
+      null, null, 5, chunks,
+      "#7ec8e3", "#cdd6f4", "#1e1e2e",
+      null, { tool: "Figma", feature: "AI Layout" }
+    );
+    const content = fs.readFileSync(outPath, "utf-8");
+    assert.ok(content.includes("Figma"));
+    assert.ok(content.includes("AI Layout"));
+    assert.doesNotMatch(content, /\{\{(TOOL|FEATURE)\}\}/);
+    fs.rmSync(workDir, { recursive: true, force: true });
+  });
+
+  it("appends outro clip block when outro param provided", () => {
+    const workDir = mkdtempSync(path.join(tmpdir(), "comp-outro-"));
+    const chunks = [{ text: "hi", words: [{ text: "hi", id: "w-0", startSec: 0, endSec: 1 }], fontSize: 72, startSec: 0, endSec: 1 }];
+    const outro = { durationSec: 3.5, ctaText: "FOLLOW · SHARE · COMMENT", accentColor: "#ff6b9d" };
+    const outPath = mod.buildComposition(
+      workDir, "2026-07-04", "outro-test", "minimal-mono",
+      null, null, 5, chunks,
+      "#d4a574", "#f0ebe3", "#2a2a2a",
+      outro
+    );
+    const content = fs.readFileSync(outPath, "utf-8");
+    assert.ok(content.includes("FOLLOW · SHARE · COMMENT"));
+    assert.ok(content.includes('data-duration="8.5"')); // 5 + 3.5
+    assert.ok(content.includes('data-start="5"'));
+    assert.ok(content.includes('id="outro-bg"'));
+    fs.rmSync(workDir, { recursive: true, force: true });
+  });
+
+  it("no outro block when outro param is null", () => {
+    const workDir = mkdtempSync(path.join(tmpdir(), "comp-no-outro-"));
+    const chunks = [{ text: "hi", words: [{ text: "hi", id: "w-0", startSec: 0, endSec: 1 }], fontSize: 72, startSec: 0, endSec: 1 }];
+    const outPath = mod.buildComposition(
+      workDir, "2026-07-04", "no-outro", "minimal-mono",
+      null, null, 5, chunks,
+      "#d4a574", "#f0ebe3", "#2a2a2a"
+    );
+    const content = fs.readFileSync(outPath, "utf-8");
+    assert.ok(!content.includes('id="outro-bg"'));
+    assert.ok(content.includes('data-duration="5"'));
+    fs.rmSync(workDir, { recursive: true, force: true });
+  });
+
   it("copies audio assets into work dir", () => {
     const workDir = mkdtempSync(path.join(tmpdir(), "comp-assets-"));
     const tmpAudio = path.join(tmpdir(), "comp-assets-test-voice.wav");

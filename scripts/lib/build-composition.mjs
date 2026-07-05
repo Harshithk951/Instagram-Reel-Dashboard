@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { pickAsset } from "./pick-asset.mjs";
 
 const DIR = path.resolve(import.meta.dirname, "..");
 const SHARED_DIR = path.join(DIR, "themes/_shared");
@@ -18,7 +19,7 @@ function seedFromId(id) {
   return parseInt(hash.slice(0, 8), 16);
 }
 
-export function buildComposition(workDir, dateDir, id, themeId, voicePath, bgmPath, durationSec, chunks, accent, text, bgColor) {
+export function buildComposition(workDir, dateDir, id, themeId, voicePath, bgmPath, durationSec, chunks, accent, text, bgColor, outro, meta) {
   const templatePath = path.join(THEMES_DIR, `${themeId}.html`);
   if (!fs.existsSync(templatePath)) {
     throw new Error(`Theme template not found: ${templatePath}`);
@@ -64,9 +65,50 @@ export function buildComposition(workDir, dateDir, id, themeId, voicePath, bgmPa
     relBgmPath = "";
   }
 
+  // Handle outro scene
+  let totalDuration = durationSec;
+  let relStickerPath = null;
+  let relBgPath = null;
+  let outroBlock = "";
+  if (outro) {
+    totalDuration = durationSec + outro.durationSec;
+
+    // Copy sticker if available
+    if (outro.stickerPath) {
+      const stickerDest = path.join(assetsDir, path.basename(outro.stickerPath));
+      if (!fs.existsSync(stickerDest)) fs.copyFileSync(outro.stickerPath, stickerDest);
+      relStickerPath = `assets/${path.basename(outro.stickerPath)}`;
+    }
+
+    // Copy background if available
+    if (outro.bgPath) {
+      const bgDest = path.join(assetsDir, path.basename(outro.bgPath));
+      if (!fs.existsSync(bgDest)) fs.copyFileSync(outro.bgPath, bgDest);
+      relBgPath = `assets/${path.basename(outro.bgPath)}`;
+    }
+
+    const outroStyle = relBgPath
+      ? `background-image:url(${relBgPath});background-size:cover;background-position:center;`
+      : `background:#ffffff`;
+
+    const stickerHtml = relStickerPath
+      ? `<img id="outro-sticker" src="${relStickerPath}" style="position:absolute;right:40px;bottom:40px;width:80px;height:80px;object-fit:contain;transform:scale(0)">`
+      : "";
+
+    outroBlock = `
+  <div id="outro-bg" class="clip" data-start="${durationSec}" data-duration="${outro.durationSec}"
+       data-track-index="30"
+       style="position:absolute;inset:0;${outroStyle}">
+    <div class="outro-text" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font);">
+      <span style="font-size:48px;font-weight:700;color:${outro.accentColor};letter-spacing:4px;text-align:center;">${escHtml(outro.ctaText)}</span>
+    </div>
+    ${stickerHtml}
+  </div>`;
+  }
+
   // Replace variable placeholders
   const subs = {
-    "{{DURATION_SEC}}": String(durationSec),
+    "{{DURATION_SEC}}": String(totalDuration),
     "{{BG_COLOR}}": bgColor,
     "{{ACCENT}}": accent,
     "{{TEXT}}": text,
@@ -75,12 +117,19 @@ export function buildComposition(workDir, dateDir, id, themeId, voicePath, bgmPa
     "{{BGM_PATH}}": relBgmPath,
     "{{CAPTION_SPANS}}": captionSpans,
     "{{WORDS_JSON}}": wordsJson,
+    "{{TOOL}}": meta?.tool ? escHtml(meta.tool) : "",
+    "{{FEATURE}}": meta?.feature ? escHtml(meta.feature) : "",
   };
   for (const [key, val] of Object.entries(subs)) {
     html = html.replaceAll(key, val);
   }
 
-  // Check for unreplaced placeholders
+  // Append outro block before </body>
+  if (outroBlock) {
+    html = html.replace("</body>", outroBlock + "\n</body>");
+  }
+
+  // Check for unreplaced placeholders (exclude {{DURATION_SEC}} which was changed to totalDuration in the sub)
   const remaining = html.match(/\{\{[\w-]+\}\}/g);
   if (remaining) {
     throw new Error(`Unreplaced placeholders in composition: ${[...new Set(remaining)].join(", ")}`);

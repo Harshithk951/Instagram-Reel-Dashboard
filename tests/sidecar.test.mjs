@@ -55,6 +55,20 @@ describe("sidecar", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
+  it("overrideHashtags replaces theme+GENERIC hashtags entirely", () => {
+    const output = mod.buildSidecar("**Test**", "caption", "minimal-mono", ["#CustomTag", "#AnotherTag"]);
+    assert.match(output, /#CustomTag/);
+    assert.match(output, /#AnotherTag/);
+    assert.doesNotMatch(output, /#GeneralTech/);
+    assert.doesNotMatch(output, /#InstagramReels/);
+  });
+
+  it("overrideHashtags null uses theme defaults", () => {
+    const output = mod.buildSidecar("**Test**", "caption", "neural-grid", null);
+    assert.match(output, /#AI/);
+    assert.match(output, /#InstagramReels/);
+  });
+
   it("output contains no secrets or env vars", () => {
     const output = mod.buildSidecar("**Test**", "caption", "neural-grid");
     assert.doesNotMatch(output, /API_KEY/i);

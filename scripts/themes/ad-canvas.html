@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>{{STYLESHEET}}</style>
+  <style>
+    .canvas-frame { position:absolute; left:5%; right:5%; top:6%; bottom:18%; border-radius:12px; overflow:hidden; border:1px solid {{ACCENT}}44; background:{{BG_COLOR}}; }
+    .canvas-toolbar { height:36px; background:{{ACCENT}}22; display:flex; align-items:center; padding:0 12px; gap:8px; }
+    .canvas-toolbtn { width:28px; height:20px; border-radius:4px; background:{{ACCENT}}11; }
+    .canvas-area { position:absolute; inset:36px 0 0 0; display:flex; align-items:center; justify-content:center; }
+    .canvas-card { width:200px; height:280px; border-radius:8px; border:2px solid {{ACCENT}}; background:{{ACCENT}}08; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; }
+    .canvas-card .icon { font-size:36px; margin-bottom:8px; }
+    .canvas-card .label { font-family:var(--font); font-size:13px; color:{{ACCENT}}; font-weight:600; text-align:center; }
+    .canvas-card .sub { font-family:var(--font); font-size:11px; color:{{TEXT}}88; margin-top:4px; text-align:center; }
+    .canvas-tool { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); font-family:var(--font); font-size:13px; color:{{ACCENT}}; font-weight:600; }
+  </style>
+</head>
+<body>
+<div id="reel" data-composition-id="reel" data-width="1080" data-height="1920"
+     data-start="0" data-duration="{{DURATION_SEC}}">
+
+  <div id="reel-bg" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="0"
+       style="position:absolute;inset:0;background:{{BG_COLOR}}">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%, {{ACCENT}}22 0%, transparent 70%);"></div>
+  </div>
+
+  <div id="ad-ui" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="5">
+    <div class="canvas-frame">
+      <div class="canvas-toolbar">
+        <div class="canvas-toolbtn"></div>
+        <div class="canvas-toolbtn" style="background:{{ACCENT}}33"></div>
+        <div class="canvas-toolbtn"></div>
+      </div>
+      <div class="canvas-area">
+        <div class="canvas-card">
+          <div class="icon">✦</div>
+          <div class="label">{{FEATURE}}</div>
+          <div class="sub">{{TOOL}}</div>
+        </div>
+      </div>
+      <div class="canvas-tool">{{TOOL}}</div>
+    </div>
+  </div>
+
+  <div id="reel-captions" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="10"
+       style="position:absolute;left:7.5%;right:7.5%;bottom:14%;text-align:center;">
+    {{CAPTION_SPANS}}
+  </div>
+
+  <audio src="{{VOICE_PATH}}" id="voice-track"  data-start="0" data-track-index="20"></audio>
+  <audio src="{{BGM_PATH}}"   id="bgm-track"    data-start="0" data-track-index="21" data-volume="0.15"></audio>
+</div>
+
+<script>
+(function(){
+  var tl = gsap.timeline({paused:true});
+  {{SEEDED_PRNG}}
+  var dur = {{DURATION_SEC}};
+
+  tl.fromTo(".canvas-frame", {opacity:0, scale:0.9}, {opacity:1, scale:1, duration:1.0, ease:"power3.out"}, 0);
+  tl.fromTo(".canvas-card", {opacity:0, y:20}, {opacity:1, y:0, duration:0.8, ease:"back.out(1.7)"}, 0.5);
+  tl.fromTo(".canvas-tool", {opacity:0, y:10}, {opacity:1, y:0, duration:0.5}, 1.2);
+
+  {{CAPTION_RAIL_JS}}
+  {{FADES_JS}}
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["reel"] = tl;
+})();
+</script>
+</body>
+</html>

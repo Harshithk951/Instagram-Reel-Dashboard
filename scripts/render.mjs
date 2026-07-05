@@ -18,6 +18,15 @@ import { buildWordTimings, buildCaptionChunks } from "./lib/caption-timing.mjs";
 import { buildComposition } from "./lib/build-composition.mjs";
 import { writeSidecar } from "./lib/sidecar.mjs";
 import { appendRow, findRow } from "./lib/log.mjs";
+import { pickAsset } from "./lib/pick-asset.mjs";
+
+const AD_THEMES_DIR = path.join(DIR, "lib");
+const adThemesData = JSON.parse(fs.readFileSync(path.join(AD_THEMES_DIR, "ad-themes.json"), "utf-8"));
+const AD_THEME_MAP = Object.fromEntries(adThemesData.themes.map((t) => [t.id, t]));
+const AD_CATEGORIES = [...new Set(adThemesData.themes.map((t) => t.category))];
+
+const STICKERS_DIR = path.join(PROJECT_ROOT, "pipeline-input/stickers");
+const BACKGROUNDS_DIR = path.join(PROJECT_ROOT, "pipeline-input/backgrounds");
 
 function loadEnv() {
   const envPath = path.join(PROJECT_ROOT, ".env");
@@ -71,11 +80,22 @@ function readItem(id) {
   const dir = path.join(QUEUE_DIR, id);
   const scriptPath = path.join(dir, "script.txt");
   const captionPath = path.join(dir, "caption.txt");
+  const metaPath = path.join(dir, "meta.json");
   if (!fs.existsSync(scriptPath)) throw new Error(`script.txt missing for item ${id}`);
   if (!fs.existsSync(captionPath)) throw new Error(`caption.txt missing for item ${id}`);
+
+  let meta = null;
+  if (fs.existsSync(metaPath)) {
+    meta = JSON.parse(fs.readFileSync(metaPath, "utf-8"));
+    if (meta.isAd && meta.category && !AD_CATEGORIES.includes(meta.category)) {
+      throw new Error(`Unknown ad category "${meta.category}" for item ${id}. Valid: ${AD_CATEGORIES.join(", ")}`);
+    }
+  }
+
   return {
     scriptText: fs.readFileSync(scriptPath, "utf-8").trim(),
     captionText: fs.readFileSync(captionPath, "utf-8").trim(),
+    meta,
   };
 }
 
@@ -105,11 +125,42 @@ async function processItem(id, { dryRun, force }) {
     durationSec = ttsResult.durationSec;
     emitEvent({ ts: Date.now(), id, stage: "audio-done", status: "done", detail: `${durationSec.toFixed(1)}s` });
 
-    // Stage C: Theme pick
-    emitEvent({ ts: Date.now(), id, stage: "theme-picking", status: "progress" });
-    themeResult = await pickTheme(item.scriptText, item.captionText);
-    emitEvent({ ts: Date.now(), id, stage: "theme-picked", status: "done", detail: `${themeResult.theme} (${themeResult.pickedBy})` });
-    // Write theme.json
+    // Stage C: Theme pick (or ad palette)
+    let isAd = item.meta?.isAd === true;
+    let outro = null;
+    let overrideHashtags = null;
+
+    if (isAd) {
+      const adTheme = AD_THEME_MAP[`ad-${item.meta.category}`];
+      if (!adTheme) throw new Error(`No ad theme for category "${item.meta.category}"`);
+      themeResult = {
+        theme: adTheme.id,
+        palette: adTheme.palette,
+        pickedBy: "ad-template",
+      };
+
+      // Build outro
+      const stickerFile = pickAsset(`ad-sticker:${id}`, STICKERS_DIR);
+      const stickerPath = stickerFile ? path.join(STICKERS_DIR, stickerFile) : null;
+      const bgFile = pickAsset(`ad-bg:${id}`, BACKGROUNDS_DIR);
+      const bgPath = bgFile ? path.join(BACKGROUNDS_DIR, bgFile) : null;
+
+      outro = {
+        durationSec: 3.5,
+        bgPath,
+        ctaText: "FOLLOW · SHARE · COMMENT",
+        accentColor: adTheme.palette.accent,
+        stickerPath,
+      };
+
+      overrideHashtags = item.meta.hashtags || null;
+
+      emitEvent({ ts: Date.now(), id, stage: "theme-picked", status: "done", detail: `${adTheme.id} (ad-template)` });
+    } else {
+      emitEvent({ ts: Date.now(), id, stage: "theme-picking", status: "progress" });
+      themeResult = await pickTheme(item.scriptText, item.captionText);
+      emitEvent({ ts: Date.now(), id, stage: "theme-picked", status: "done", detail: `${themeResult.theme} (${themeResult.pickedBy})` });
+    }
     fs.writeFileSync(path.join(workDir, "theme.json"), JSON.stringify(themeResult, null, 2), "utf-8");
 
     // Stage D: Caption timing
@@ -118,14 +169,21 @@ async function processItem(id, { dryRun, force }) {
     emitEvent({ ts: Date.now(), id, stage: "caption-timed", status: "done", detail: `${chunks.length} chunks` });
 
     // Pick BGM
-    bgmPath = pickBgm(themeResult.theme, id, BGM_DIR);
+    if (isAd) {
+      const adBgmDir = path.join(BGM_DIR, `ad-${item.meta.category}`);
+      bgmPath = pickBgm('ad', id, adBgmDir);
+      if (!bgmPath) bgmPath = pickBgm('ad-fallback', id, path.join(BGM_DIR, "minimal-mono"));
+    } else {
+      bgmPath = pickBgm(themeResult.theme, id, BGM_DIR);
+    }
 
     // Stage E: Build composition
     emitEvent({ ts: Date.now(), id, stage: "composing", status: "progress" });
     buildComposition(
       workDir, RUN_DATE, id, themeResult.theme,
       voicePath, bgmPath, durationSec, chunks,
-      themeResult.palette.accent, themeResult.palette.text, themeResult.palette.bg
+      themeResult.palette.accent, themeResult.palette.text, themeResult.palette.bg,
+      outro, item.meta
     );
     emitEvent({ ts: Date.now(), id, stage: "composed", status: "done" });
 
@@ -165,7 +223,7 @@ async function processItem(id, { dryRun, force }) {
     }
 
     // Stage G: Sidecar + log
-    writeSidecar(outputDir, id, item.scriptText, item.captionText, themeResult.theme);
+    writeSidecar(outputDir, id, item.scriptText, item.captionText, themeResult.theme, overrideHashtags);
     appendRow(RUN_DATE, {
       date: RUN_DATE, id,
       topic: item.scriptText.split("\n")[0].trim().slice(0, 100),
@@ -175,6 +233,7 @@ async function processItem(id, { dryRun, force }) {
       durationSec,
       mp4Path: `${RUN_DATE}/${id}.mp4`,
       sidecarPath: `${RUN_DATE}/${id}.txt`,
+      ...(item.meta ? { meta: item.meta } : {}),
     });
     emitEvent({ ts: Date.now(), id, stage: "done", status: "done", detail: id === "000-fixture" ? "" : "" });
 
