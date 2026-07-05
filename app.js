@@ -71,7 +71,6 @@ function subscribeRun(runId) {
     }
     if (evt.type === "connected") return;
     addProgressLine(evt);
-    // Track progress via events array — we collect in memory
     if (!es._events) es._events = [];
     es._events.push(evt);
     updateProgressBar(es._events);
@@ -146,7 +145,83 @@ async function clearWork() {
   }
 }
 
+async function approveResearch(date) {
+  const card = document.getElementById(`rc-${date}`);
+  if (!card) return;
+  const script = card.querySelector(".rs-script").value;
+  const caption = card.querySelector(".rs-caption").value;
+  const category = card.querySelector(".rs-category").value;
+  const hashtags = card.querySelector(".rs-hashtags").value.split(",").map(s => s.trim()).filter(Boolean);
+  try {
+    const res = await fetch(`${API}/api/research/${date}/approve`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ script, caption, category, hashtags }),
+    });
+    const data = await res.json();
+    if (data.ok) { toast(`Approved → ${data.queueId}`, "success"); loadResearch(); }
+    else toast(data.error || "Approve failed", "error");
+  } catch {
+    toast("Approve request failed", "error");
+  }
+}
+
+async function rejectResearch(date) {
+  try {
+    const res = await fetch(`${API}/api/research/${date}/reject`, { method: "POST" });
+    const data = await res.json();
+    if (data.ok) { toast("Rejected", "success"); loadResearch(); }
+    else toast(data.error || "Reject failed", "error");
+  } catch {
+    toast("Reject request failed", "error");
+  }
+}
+
 // ── loaders ──
+async function loadResearch() {
+  const el = $("#researchList");
+  const subtitle = $("#researchLastRun");
+  try {
+    const res = await fetch(`${API}/api/research`);
+    const data = await res.json();
+    const findings = data.findings || [];
+    const lastRun = data.lastRun;
+    subtitle.textContent = lastRun ? `last run: ${lastRun.date} (${lastRun.status})` : "";
+    if (!findings.length) { el.innerHTML = '<p class="empty">No pending research findings.</p>'; return; }
+    el.innerHTML = findings.map(f => {
+      const isNeedsManual = f.status === "needs-manual-script";
+      return `<div class="research-card" id="rc-${f.date}">
+        <div class="header">
+          <span class="tool">${escapeHtml(f.tool)}</span>
+          <span class="badge ${f.category}${isNeedsManual ? ' needs-manual' : ''}">${isNeedsManual ? 'needs manual' : f.category}</span>
+        </div>
+        <div class="feature">${escapeHtml(f.feature)} ${f.sourceUrl ? `· <a href="${escapeHtml(f.sourceUrl)}" target="_blank">source</a>` : ""}</div>
+        <label>Script (Telugu)
+          <textarea class="rs-script" rows="3">${escapeHtml(f.scriptText)}</textarea>
+        </label>
+        <label>Caption
+          <textarea class="rs-caption" rows="2">${escapeHtml(f.captionText)}</textarea>
+        </label>
+        <div style="display:flex;gap:8px">
+          <label style="flex:1">Category
+            <select class="rs-category">
+              <option value="code-editor" ${f.category === "code-editor" ? "selected" : ""}>Code Editor</option>
+              <option value="canvas" ${f.category === "canvas" ? "selected" : ""}>Canvas</option>
+              <option value="chat" ${f.category === "chat" ? "selected" : ""}>Chat</option>
+            </select>
+          </label>
+          <label style="flex:2">Hashtags (comma-sep, max 8)
+            <input class="rs-hashtags" value="${(f.hashtags || []).join(", ")}">
+          </label>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-sm btn-ghost" onclick="rejectResearch('${f.date}')">Reject</button>
+          <button class="btn btn-sm btn-primary" onclick="approveResearch('${f.date}')">Approve & Queue</button>
+        </div>
+      </div>`;
+    }).join("");
+  } catch { el.innerHTML = '<p class="empty">Error loading research.</p>'; }
+}
+
 async function loadQueue() {
   const el = $("#queueList");
   try {
@@ -173,7 +248,6 @@ async function loadOutputs() {
   try {
     const res = await fetch(`${API}/api/log`);
     const log = await res.json();
-    // Latest items only (last-write-wins)
     const latest = {};
     for (const r of log) latest[r.id] = r;
     const items = Object.values(latest).filter(r => r.status === "rendered" || r.status === "posted-manual");
@@ -202,7 +276,7 @@ function escapeHtml(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function loadAll() { loadQueue(); loadOutputs(); }
+function loadAll() { loadResearch(); loadQueue(); loadOutputs(); }
 
 // ── modal ──
 const modal = $("#addModal");
@@ -230,5 +304,5 @@ $("#btnRender").onclick = () => startRender();
 $("#btnClear").onclick = clearWork;
 
 loadAll();
-// Auto-refresh queue every 10s
 setInterval(loadQueue, 10000);
+setInterval(loadResearch, 30000);

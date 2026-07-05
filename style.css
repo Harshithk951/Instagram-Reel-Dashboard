@@ -69,6 +69,30 @@ main { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .queue-item .badge.ready { background: #1a3d2a; color: var(--green); }
 .queue-item .actions { display: flex; gap: 4px; }
 
+/* ── research panel ── */
+.panel h2 .subtitle { font-size: 11px; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; }
+.research-card {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;
+  margin-bottom: 10px; font-size: 13px;
+}
+.research-card .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.research-card .header .tool { font-weight: 600; }
+.research-card .header .badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; }
+.research-card .header .badge.code-editor { background: #1e2a3a; color: #7ec8e3; }
+.research-card .header .badge.canvas { background: #2e1a2a; color: #ff6b9d; }
+.research-card .header .badge.chat { background: #1a2e2a; color: #00d4aa; }
+.research-card .header .badge.needs-manual { background: #3d2a1a; color: var(--yellow); }
+.research-card .feature { color: var(--muted); margin-bottom: 8px; font-size: 12px; }
+.research-card .feature a { color: var(--accent); }
+.research-card label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.research-card textarea, .research-card select, .research-card input {
+  display: block; width: 100%; margin-top: 2px; padding: 6px 8px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text); font-size: 12px; font-family: var(--font); resize: vertical;
+}
+.research-card textarea:focus, .research-card select:focus { outline: none; border-color: var(--accent); }
+.research-card .card-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; }
+
 /* ── output items ── */
 .output-item {
   padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius);

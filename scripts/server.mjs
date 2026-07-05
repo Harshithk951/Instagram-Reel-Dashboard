@@ -9,7 +9,9 @@ const ROOT = path.resolve(DIR, "..");
 const QUEUE_DIR = path.join(ROOT, "pipeline-input/queue");
 const OUTPUT_DIR = process.env.PIPELINE_OUTPUT_DIR || path.join(ROOT, "pipeline-output");
 const WORK_DIR = path.join(ROOT, "pipeline-work");
+const RESEARCH_DIR = path.join(ROOT, "pipeline-input/research");
 const PORT = parseInt(process.env.PORT || "5178", 10);
+const AD_CATEGORIES = ["code-editor", "canvas", "chat"];
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -74,6 +76,43 @@ function listQueue() {
     hasScript: fs.existsSync(path.join(QUEUE_DIR, e.name, "script.txt")),
     hasCaption: fs.existsSync(path.join(QUEUE_DIR, e.name, "caption.txt")),
   })).sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function listResearch() {
+  let entries;
+  try { entries = fs.readdirSync(RESEARCH_DIR, { withFileTypes: true }); } catch { return []; }
+  const findings = [];
+  for (const e of entries) {
+    if (!e.isDirectory()) continue;
+    const fp = path.join(RESEARCH_DIR, e.name, "finding.json");
+    if (!fs.existsSync(fp)) continue;
+    try {
+      const f = JSON.parse(fs.readFileSync(fp, "utf-8"));
+      if (f.status !== "pending" && f.status !== "needs-manual-script") continue;
+      const scriptPath = path.join(RESEARCH_DIR, e.name, "script.txt");
+      const captionPath = path.join(RESEARCH_DIR, e.name, "caption.txt");
+      findings.push({
+        date: e.name,
+        tool: f.tool || "",
+        feature: f.feature || "",
+        category: f.category || "code-editor",
+        sourceUrl: f.sourceUrl || "",
+        status: f.status,
+        hashtags: f.hashtags || [],
+        scriptText: fs.existsSync(scriptPath) ? fs.readFileSync(scriptPath, "utf-8") : "",
+        captionText: fs.existsSync(captionPath) ? fs.readFileSync(captionPath, "utf-8") : "",
+      });
+    } catch {}
+  }
+  return findings.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function readResearchLog() {
+  const logPath = path.join(RESEARCH_DIR, "research-log.jsonl");
+  if (!fs.existsSync(logPath)) return [];
+  const lines = fs.readFileSync(logPath, "utf-8").split("\n").filter(Boolean);
+  if (lines.length === 0) return [];
+  try { return [JSON.parse(lines[lines.length - 1])]; } catch { return []; }
 }
 
 function readLog() {
@@ -309,6 +348,64 @@ async function handle(req, res) {
       for (const e of entries) {
         fs.rmSync(path.join(WORK_DIR, e), { recursive: true, force: true });
       }
+      return json(res, { ok: true });
+    }
+
+    // ── API: GET /api/research ──
+    if (method === "GET" && url.pathname === "/api/research") {
+      const lastRun = readResearchLog();
+      return json(res, { findings: listResearch(), lastRun: lastRun[0] || null });
+    }
+
+    // ── API: POST /api/research/:date/approve ──
+    if (method === "POST" && parts.length === 4 && parts[0] === "api" && parts[1] === "research" && parts[3] === "approve") {
+      const date = parts[2];
+      if (!safeId(date)) return json(res, { error: "Invalid date" }, 400);
+      const findingDir = path.join(RESEARCH_DIR, date);
+      const findingPath = path.join(findingDir, "finding.json");
+      if (!fs.existsSync(findingPath)) return json(res, { error: "Finding not found" }, 404);
+      const finding = JSON.parse(fs.readFileSync(findingPath, "utf-8"));
+      const body = await readBody(req);
+      const { script = "", caption = "", category = finding.category || "code-editor", hashtags = finding.hashtags || [] } = body;
+      // Validations
+      if (caption.length > 2200) return json(res, { error: "Caption exceeds 2,200 character limit (IG)" }, 400);
+      if (!Array.isArray(hashtags)) return json(res, { error: "hashtags must be an array" }, 400);
+      if (hashtags.length > 8) return json(res, { error: "Maximum 8 hashtags" }, 400);
+      if (!AD_CATEGORIES.includes(category)) return json(res, { error: `Invalid category. Must be one of: ${AD_CATEGORIES.join(", ")}` }, 400);
+      // Build queue slug
+      const toolSlug = (finding.tool || date).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
+      const queueId = `ad-${date}-${toolSlug}`;
+      const queueDir = path.join(QUEUE_DIR, queueId);
+      if (fs.existsSync(queueDir)) return json(res, { error: "Queue item already exists for this ad" }, 409);
+      // Write queue item
+      fs.mkdirSync(queueDir, { recursive: true });
+      fs.writeFileSync(path.join(queueDir, "script.txt"), script, "utf-8");
+      fs.writeFileSync(path.join(queueDir, "caption.txt"), caption, "utf-8");
+      fs.writeFileSync(path.join(queueDir, "meta.json"), JSON.stringify({
+        isAd: true,
+        tool: finding.tool || "",
+        feature: finding.feature || "",
+        category,
+        hashtags,
+        sourceUrl: finding.sourceUrl || "",
+      }, null, 2), "utf-8");
+      // Mark finding approved
+      finding.status = "approved";
+      finding.approvedAt = new Date().toISOString();
+      fs.writeFileSync(findingPath, JSON.stringify(finding, null, 2), "utf-8");
+      return json(res, { ok: true, queueId });
+    }
+
+    // ── API: POST /api/research/:date/reject ──
+    if (method === "POST" && parts.length === 4 && parts[0] === "api" && parts[1] === "research" && parts[3] === "reject") {
+      const date = parts[2];
+      if (!safeId(date)) return json(res, { error: "Invalid date" }, 400);
+      const findingPath = path.join(RESEARCH_DIR, date, "finding.json");
+      if (!fs.existsSync(findingPath)) return json(res, { error: "Finding not found" }, 404);
+      const finding = JSON.parse(fs.readFileSync(findingPath, "utf-8"));
+      finding.status = "rejected";
+      finding.rejectedAt = new Date().toISOString();
+      fs.writeFileSync(findingPath, JSON.stringify(finding, null, 2), "utf-8");
       return json(res, { ok: true });
     }
 

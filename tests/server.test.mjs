@@ -102,4 +102,112 @@ describe("server integration", () => {
     const res = await fetch("DELETE", "/api/queue/000-fixture");
     assert.strictEqual(res.status, 409);
   });
+
+  it("GET /api/research returns findings and lastRun", async () => {
+    const res = await fetch("GET", "/api/research");
+    assert.strictEqual(res.status, 200);
+    const data = JSON.parse(res.data);
+    assert.ok("findings" in data);
+    assert.ok("lastRun" in data);
+    assert.ok(Array.isArray(data.findings));
+  });
+
+  it("POST /api/research/:date/reject rejects a finding", async () => {
+    // Create a test finding file
+    const projectRoot = path.resolve(import.meta.dirname, "..");
+    const findingDir = path.join(projectRoot, "pipeline-input/research/test-reject-date");
+    fs.mkdirSync(findingDir, { recursive: true });
+    fs.writeFileSync(path.join(findingDir, "finding.json"), JSON.stringify({
+      status: "pending", tool: "Test", feature: "Test feature",
+      category: "code-editor", sourceUrl: "", hashtags: [],
+      generatedAt: new Date().toISOString(),
+    }, null, 2), "utf-8");
+    fs.writeFileSync(path.join(findingDir, "script.txt"), "", "utf-8");
+    fs.writeFileSync(path.join(findingDir, "caption.txt"), "", "utf-8");
+
+    const res = await fetch("POST", `/api/research/test-reject-date/reject`);
+    assert.strictEqual(res.status, 200);
+    const data = JSON.parse(res.data);
+    assert.strictEqual(data.ok, true);
+
+    // Verify finding status updated
+    const f = JSON.parse(fs.readFileSync(path.join(findingDir, "finding.json"), "utf-8"));
+    assert.strictEqual(f.status, "rejected");
+
+    fs.rmSync(findingDir, { recursive: true, force: true });
+  });
+
+  it("POST /api/research/:date/approve creates queue item", async () => {
+    const projectRoot = path.resolve(import.meta.dirname, "..");
+    const dateStr = "test-approve-date";
+    const findingDir = path.join(projectRoot, "pipeline-input/research", dateStr);
+    fs.mkdirSync(findingDir, { recursive: true });
+    fs.writeFileSync(path.join(findingDir, "finding.json"), JSON.stringify({
+      status: "pending", tool: "Cursor", feature: "New autocomplete",
+      category: "code-editor", sourceUrl: "https://example.com",
+      hashtags: ["#AI", "#Coding"],
+      generatedAt: new Date().toISOString(),
+    }, null, 2), "utf-8");
+    fs.writeFileSync(path.join(findingDir, "script.txt"), "టెస్ట్ స్క్రిప్ట్", "utf-8");
+    fs.writeFileSync(path.join(findingDir, "caption.txt"), "test caption text", "utf-8");
+
+    const body = { script: "టెస్ట్ స్క్రిప్ట్", caption: "test caption", category: "code-editor", hashtags: ["#AI", "#Coding"] };
+    const res = await fetch("POST", `/api/research/${dateStr}/approve`, body);
+    assert.strictEqual(res.status, 200);
+    const data = JSON.parse(res.data);
+    assert.strictEqual(data.ok, true);
+    assert.ok(data.queueId);
+
+    // Cleanup queue item
+    const queueDir = path.join(projectRoot, "pipeline-input/queue", data.queueId);
+    if (fs.existsSync(queueDir)) fs.rmSync(queueDir, { recursive: true, force: true });
+    fs.rmSync(findingDir, { recursive: true, force: true });
+  });
+
+  it("POST /api/research/:date/approve rejects caption > 2200 chars", async () => {
+    const projectRoot = path.resolve(import.meta.dirname, "..");
+    const dateStr = "test-long-caption";
+    const findingDir = path.join(projectRoot, "pipeline-input/research", dateStr);
+    fs.mkdirSync(findingDir, { recursive: true });
+    fs.writeFileSync(path.join(findingDir, "finding.json"), JSON.stringify({
+      status: "pending", tool: "Test", feature: "Test",
+      category: "code-editor", sourceUrl: "", hashtags: [],
+      generatedAt: new Date().toISOString(),
+    }, null, 2), "utf-8");
+    fs.writeFileSync(path.join(findingDir, "script.txt"), "x", "utf-8");
+    fs.writeFileSync(path.join(findingDir, "caption.txt"), "x", "utf-8");
+
+    const longCaption = "x".repeat(2201);
+    const res = await fetch("POST", `/api/research/${dateStr}/approve`, {
+      script: "x", caption: longCaption, category: "code-editor", hashtags: [],
+    });
+    assert.strictEqual(res.status, 400);
+    const data = JSON.parse(res.data);
+    assert.ok(data.error.includes("2,200"));
+
+    fs.rmSync(findingDir, { recursive: true, force: true });
+  });
+
+  it("POST /api/research/:date/approve rejects > 8 hashtags", async () => {
+    const projectRoot = path.resolve(import.meta.dirname, "..");
+    const dateStr = "test-many-tags";
+    const findingDir = path.join(projectRoot, "pipeline-input/research", dateStr);
+    fs.mkdirSync(findingDir, { recursive: true });
+    fs.writeFileSync(path.join(findingDir, "finding.json"), JSON.stringify({
+      status: "pending", tool: "Test", feature: "Test",
+      category: "code-editor", sourceUrl: "", hashtags: [],
+      generatedAt: new Date().toISOString(),
+    }, null, 2), "utf-8");
+    fs.writeFileSync(path.join(findingDir, "script.txt"), "x", "utf-8");
+    fs.writeFileSync(path.join(findingDir, "caption.txt"), "x", "utf-8");
+
+    const res = await fetch("POST", `/api/research/${dateStr}/approve`, {
+      script: "x", caption: "x", category: "code-editor", hashtags: ["#a","#b","#c","#d","#e","#f","#g","#h","#i"],
+    });
+    assert.strictEqual(res.status, 400);
+    const data = JSON.parse(res.data);
+    assert.ok(data.error.includes("8"));
+
+    fs.rmSync(findingDir, { recursive: true, force: true });
+  });
 });

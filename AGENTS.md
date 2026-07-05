@@ -72,6 +72,9 @@ Render is fully deterministic — same queue items always produce identical MP4s
 | DELETE | `/api/queue/:id` | Delete item |
 | GET | `/api/stats` | Stats from log |
 | GET | `/api/log` | Full render log |
+| GET | `/api/research` | List pending research findings + lastRun |
+| POST | `/api/research/:date/approve` | Approve finding → queue item with meta.json |
+| POST | `/api/research/:date/reject` | Mark finding rejected |
 | GET | `/api/runs/:runId/events` | SSE progress stream |
 | POST | `/api/render` | Start a render run |
 | GET | `/` | Dashboard HTML |
