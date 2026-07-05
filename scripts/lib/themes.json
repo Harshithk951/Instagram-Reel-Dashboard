@@ -1,0 +1,39 @@
+{
+  "themes": [
+    {
+      "id": "neural-grid",
+      "palette": { "bg": "#0a1428", "accent": "#4ac6ff", "text": "#e8f4ff" },
+      "hashtags": ["#AI", "#TechTelugu", "#ArtificialIntelligence", "#NeuralNetworks", "#FutureTech", "#MachineLearning", "#DeepLearning"]
+    },
+    {
+      "id": "data-stream",
+      "palette": { "bg": "#0d1f0d", "accent": "#00ff88", "text": "#e0ffe8" },
+      "hashtags": ["#Data", "#CyberSecurity", "#Privacy", "#Hacking", "#Cryptography", "#DataScience", "#TechTelugu"]
+    },
+    {
+      "id": "circuit-flow",
+      "palette": { "bg": "#0f1a1a", "accent": "#ffb347", "text": "#e0f4f4" },
+      "hashtags": ["#Hardware", "#IoT", "#Gadgets", "#Devices", "#TechTelugu", "#Chips", "#Innovation"]
+    },
+    {
+      "id": "cosmic-ai",
+      "palette": { "bg": "#140828", "accent": "#d946ef", "text": "#f0e0ff" },
+      "hashtags": ["#AGI", "#FutureTech", "#Space", "#Cosmic", "#AI", "#TechTelugu", "#AmazingTech"]
+    },
+    {
+      "id": "code-editor",
+      "palette": { "bg": "#1a1d23", "accent": "#7ec8e3", "text": "#d4d4d4" },
+      "hashtags": ["#Programming", "#Coding", "#Software", "#Dev", "#TechTelugu", "#WebDev", "#Apps"]
+    },
+    {
+      "id": "minimal-mono",
+      "palette": { "bg": "#2a2a2a", "accent": "#d4a574", "text": "#f0ebe3" },
+      "hashtags": ["#TechTelugu", "#Productivity", "#Tips", "#Tutorial", "#GeneralTech", "#HowTo"]
+    },
+    {
+      "id": "city-pulse",
+      "palette": { "bg": "#0a0e1a", "accent": "#ff6b6b", "text": "#e0e8ff" },
+      "hashtags": ["#SmartCity", "#5G", "#Connectivity", "#UrbanTech", "#TechTelugu", "#Transport", "#Innovation"]
+    }
+  ]
+}

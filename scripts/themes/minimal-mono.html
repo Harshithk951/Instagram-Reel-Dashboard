@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>{{STYLESHEET}}</style>
+</head>
+<body>
+<div id="reel" data-composition-id="reel" data-width="1080" data-height="1920"
+     data-start="0" data-duration="{{DURATION_SEC}}">
+
+  <div id="reel-bg" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="0"
+       style="position:absolute;inset:0;background:{{BG_COLOR}}">
+    <div id="bg-grad" style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%, {{ACCENT}}22 0%, transparent 70%);"></div>
+    <div id="bg-c1" style="position:absolute;width:400px;height:400px;border-radius:50%;background:{{ACCENT}}11;top:10%;left:5%;"></div>
+    <div id="bg-c2" style="position:absolute;width:250px;height:250px;border-radius:50%;background:{{ACCENT}}08;top:60%;right:10%;"></div>
+    <div id="bg-c3" style="position:absolute;width:180px;height:180px;border-radius:50%;background:{{ACCENT}}15;bottom:20%;left:30%;"></div>
+  </div>
+
+  <div id="reel-captions" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="10"
+       style="position:absolute;left:7.5%;right:7.5%;bottom:14%;text-align:center;">
+    {{CAPTION_SPANS}}
+  </div>
+
+  <audio src="{{VOICE_PATH}}" id="voice-track"  data-start="0" data-track-index="20"></audio>
+  <audio src="{{BGM_PATH}}"   id="bgm-track"    data-start="0" data-track-index="21" data-volume="0.15"></audio>
+</div>
+
+<script>
+(function(){
+  var tl = gsap.timeline({paused:true});
+  {{SEEDED_PRNG}}
+  var dur = {{DURATION_SEC}};
+
+  tl.fromTo("#bg-grad", {opacity:0.2}, {opacity:0.6, duration:4}, 0);
+  tl.to("#bg-grad", {opacity:0.2, duration:4}, dur-4);
+  tl.fromTo("#bg-c1", {y:0}, {y:-60, duration:10, ease:"sine.inOut"}, 0);
+  tl.to("#bg-c1", {y:0, duration:10, ease:"sine.inOut"}, 10);
+  tl.fromTo("#bg-c2", {y:0, scale:1}, {y:-40, scale:1.1, duration:8, ease:"sine.inOut"}, 0);
+  tl.to("#bg-c2", {y:0, scale:1, duration:8, ease:"sine.inOut"}, 8);
+  tl.fromTo("#bg-c3", {x:0, opacity:0.3}, {x:40, opacity:0.6, duration:6, ease:"sine.inOut"}, 0);
+  tl.to("#bg-c3", {x:0, opacity:0.3, duration:6, ease:"sine.inOut"}, 6);
+
+  {{CAPTION_RAIL_JS}}
+
+  {{FADES_JS}}
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["reel"] = tl;
+})();
+</script>
+</body>
+</html>

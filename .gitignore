@@ -1,0 +1,12 @@
+node_modules/
+pipeline-output/
+pipeline-work/
+pipeline-input/stickers/*
+pipeline-input/backgrounds/*
+pipeline-input/research/*
+.env
+.DS_Store
+*.log
+models/
+renders/
+agent/

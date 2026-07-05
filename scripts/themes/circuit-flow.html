@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>{{STYLESHEET}}</style>
+</head>
+<body>
+<div id="reel" data-composition-id="reel" data-width="1080" data-height="1920"
+     data-start="0" data-duration="{{DURATION_SEC}}">
+
+  <div id="reel-bg" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="0"
+       style="position:absolute;inset:0;background:{{BG_COLOR}}">
+    <canvas id="bg-canvas" style="position:absolute;inset:0;width:1080px;height:1920px;"></canvas>
+  </div>
+
+  <div id="reel-captions" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="10"
+       style="position:absolute;left:7.5%;right:7.5%;bottom:14%;text-align:center;">
+    {{CAPTION_SPANS}}
+  </div>
+
+  <audio src="{{VOICE_PATH}}" id="voice-track"  data-start="0" data-track-index="20"></audio>
+  <audio src="{{BGM_PATH}}"   id="bgm-track"    data-start="0" data-track-index="21" data-volume="0.15"></audio>
+</div>
+
+<script>
+(function(){
+  var tl = gsap.timeline({paused:true});
+  {{SEEDED_PRNG}}
+  var dur = {{DURATION_SEC}};
+
+  var c = document.getElementById("bg-canvas"), ctx = c.getContext("2d");
+  c.width = 1080; c.height = 1920;
+  var traces = [];
+  for(var i=0;i<12;i++){
+    var pts=[];
+    var x=rng()*1080, y=rng()*1920;
+    for(var j=0;j<5;j++){
+      pts.push({x:x,y:y});
+      x+=(-100+rng()*200); y+=(-80+rng()*160);
+    }
+    traces.push({pts:pts, progress:rng(), speed:0.2+rng()*0.4, phase:rng()*6.28});
+  }
+  function drawPCB(t){
+    ctx.fillStyle="{{BG_COLOR}}";
+    ctx.fillRect(0,0,1080,1920);
+    ctx.lineWidth=2;
+    for(var i=0;i<traces.length;i++){
+      var tr=traces[i];
+      var prog=(tr.progress+t*tr.speed)%1;
+      ctx.beginPath();
+      ctx.strokeStyle="{{ACCENT}}44";
+      for(var j=0;j<tr.pts.length;j++){
+        var p=tr.pts[j];
+        if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
+      }
+      ctx.stroke();
+      var idx=Math.floor(prog*(tr.pts.length-1));
+      var frac=prog*(tr.pts.length-1)-idx;
+      var p1=tr.pts[idx], p2=tr.pts[Math.min(idx+1,tr.pts.length-1)];
+      var cx=p1.x+(p2.x-p1.x)*frac, cy=p1.y+(p2.y-p1.y)*frac;
+      ctx.beginPath();
+      ctx.arc(cx,cy,5,0,6.28);
+      ctx.fillStyle="{{ACCENT}}";
+      ctx.fill();
+      var glow=ctx.createRadialGradient(cx,cy,0,cx,cy,25);
+      glow.addColorStop(0,"{{ACCENT}}66");
+      glow.addColorStop(1,"{{ACCENT}}00");
+      ctx.fillStyle=glow;
+      ctx.beginPath();
+      ctx.arc(cx,cy,25,0,6.28);
+      ctx.fill();
+    }
+  }
+  tl.call(drawPCB,[0],0);
+  tl.to({}, {duration:0.05, onUpdate:function(){drawPCB(tl.time());}}, 0);
+  tl.to({}, {duration:0.05, onUpdate:function(){drawPCB(tl.time());}}, dur);
+
+  {{CAPTION_RAIL_JS}}
+
+  {{FADES_JS}}
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["reel"] = tl;
+})();
+</script>
+</body>
+</html>

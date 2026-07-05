@@ -1,0 +1,19 @@
+{
+  "themes": [
+    {
+      "id": "ad-code-editor",
+      "category": "code-editor",
+      "palette": { "bg": "#1e1e2e", "accent": "#7ec8e3", "text": "#cdd6f4" }
+    },
+    {
+      "id": "ad-canvas",
+      "category": "canvas",
+      "palette": { "bg": "#1a1a2e", "accent": "#ff6b9d", "text": "#e0e0f0" }
+    },
+    {
+      "id": "ad-chat",
+      "category": "chat",
+      "palette": { "bg": "#0f1923", "accent": "#00d4aa", "text": "#e0f0ea" }
+    }
+  ]
+}

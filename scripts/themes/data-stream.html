@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>{{STYLESHEET}}</style>
+</head>
+<body>
+<div id="reel" data-composition-id="reel" data-width="1080" data-height="1920"
+     data-start="0" data-duration="{{DURATION_SEC}}">
+
+  <div id="reel-bg" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="0"
+       style="position:absolute;inset:0;background:{{BG_COLOR}}">
+    <canvas id="bg-canvas" style="position:absolute;inset:0;width:1080px;height:1920px;"></canvas>
+  </div>
+
+  <div id="reel-captions" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="10"
+       style="position:absolute;left:7.5%;right:7.5%;bottom:14%;text-align:center;">
+    {{CAPTION_SPANS}}
+  </div>
+
+  <audio src="{{VOICE_PATH}}" id="voice-track"  data-start="0" data-track-index="20"></audio>
+  <audio src="{{BGM_PATH}}"   id="bgm-track"    data-start="0" data-track-index="21" data-volume="0.15"></audio>
+</div>
+
+<script>
+(function(){
+  var tl = gsap.timeline({paused:true});
+  {{SEEDED_PRNG}}
+  var dur = {{DURATION_SEC}};
+
+  var c = document.getElementById("bg-canvas"), ctx = c.getContext("2d");
+  c.width = 1080; c.height = 1920;
+  var glyphs = "01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
+  var drops = [];
+  for(var i=0;i<60;i++){
+    drops.push({x:i*18, y:rng()*1920, speed:2+rng()*6, len:5+Math.floor(rng()*15), chars:[]});
+  }
+  function drawRain(t){
+    ctx.fillStyle="{{BG_COLOR}}";
+    ctx.fillRect(0,0,1080,1920);
+    ctx.font="16px monospace";
+    for(var i=0;i<drops.length;i++){
+      var d=drops[i];
+      d.y+=d.speed;
+      if(d.y>1920+20){d.y=-d.len*20;d.speed=2+rng()*6;}
+      for(var j=0;j<d.len;j++){
+        var ch=glyphs[Math.floor(rng()*glyphs.length)];
+        var alpha=1-j/d.len;
+        ctx.fillStyle="rgba(0,255,136,"+alpha.toFixed(2)+")";
+        ctx.fillText(ch,d.x,d.y-j*20);
+      }
+    }
+  }
+  tl.call(drawRain,[0],0);
+  tl.to({}, {duration:0.05, onUpdate:function(){drawRain(tl.time());}}, 0);
+  tl.to({}, {duration:0.05, onUpdate:function(){drawRain(tl.time());}}, dur);
+
+  {{CAPTION_RAIL_JS}}
+
+  {{FADES_JS}}
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["reel"] = tl;
+})();
+</script>
+</body>
+</html>

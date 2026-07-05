@@ -1,0 +1,4 @@
+html, body { margin:0; padding:0; width:1080px; height:1920px; background:#000; }
+#reel { position:relative; width:1080px; height:1920px; overflow:hidden; font-family:'Inter',system-ui,sans-serif; }
+#reel-captions { font-weight:700; line-height:1.3; word-break:break-word; }
+.word-span { display:inline; transition:color 0.05s, transform 0.05s; }

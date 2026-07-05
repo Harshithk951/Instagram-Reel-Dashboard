@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>{{STYLESHEET}}</style>
+</head>
+<body>
+<div id="reel" data-composition-id="reel" data-width="1080" data-height="1920"
+     data-start="0" data-duration="{{DURATION_SEC}}">
+
+  <div id="reel-bg" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="0"
+       style="position:absolute;inset:0;background:{{BG_COLOR}}">
+    <canvas id="bg-canvas" style="position:absolute;inset:0;width:1080px;height:1920px;"></canvas>
+  </div>
+
+  <div id="reel-captions" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="10"
+       style="position:absolute;left:7.5%;right:7.5%;bottom:14%;text-align:center;">
+    {{CAPTION_SPANS}}
+  </div>
+
+  <audio src="{{VOICE_PATH}}" id="voice-track"  data-start="0" data-track-index="20"></audio>
+  <audio src="{{BGM_PATH}}"   id="bgm-track"    data-start="0" data-track-index="21" data-volume="0.15"></audio>
+</div>
+
+<script>
+(function(){
+  var tl = gsap.timeline({paused:true});
+  {{SEEDED_PRNG}}
+  var dur = {{DURATION_SEC}};
+
+  var c = document.getElementById("bg-canvas"), ctx = c.getContext("2d");
+  c.width = 1080; c.height = 1920;
+  var particles = [];
+  for(var i=0;i<150;i++){
+    particles.push({
+      x:rng()*1080, y:rng()*1920,
+      vx:(rng()-0.5)*1.5, vy:(rng()-0.5)*1.5 - 0.3,
+      r:1+rng()*3, life:rng()
+    });
+  }
+  var rings = [{x:540, y:600, r:80}, {x:540, y:900, r:120}, {x:540, y:1200, r:160}];
+  function drawNebula(t){
+    ctx.fillStyle="{{BG_COLOR}}";
+    ctx.fillRect(0,0,1080,1920);
+    for(var i=0;i<particles.length;i++){
+      var p=particles[i];
+      p.x+=p.vx; p.y+=p.vy; p.life+=0.003;
+      if(p.y<0||p.x<0||p.x>1080||p.life>1){p.x=rng()*1080;p.y=1920;p.life=0;}
+      var alpha=0.3+0.7*(1-p.life);
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,6.28);
+      ctx.fillStyle="rgba(217,70,239,"+alpha.toFixed(2)+")";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x-2,p.y-2,p.r*0.6,0,6.28);
+      ctx.fillStyle="rgba(255,200,255,"+(alpha*0.4).toFixed(2)+")";
+      ctx.fill();
+    }
+    var ta=t*0.15;
+    for(var i=0;i<rings.length;i++){
+      var rr=rings[i];
+      ctx.beginPath();
+      ctx.ellipse(rr.x,rr.y,rr.r+20*Math.sin(ta+i),rr.r*0.3,ta+i*1.5,0,6.28);
+      ctx.strokeStyle="{{ACCENT}}33";
+      ctx.lineWidth=1.5;
+      ctx.stroke();
+    }
+  }
+  tl.call(drawNebula,[0],0);
+  tl.to({}, {duration:0.05, onUpdate:function(){drawNebula(tl.time());}}, 0);
+  tl.to({}, {duration:0.05, onUpdate:function(){drawNebula(tl.time());}}, dur);
+
+  {{CAPTION_RAIL_JS}}
+
+  {{FADES_JS}}
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["reel"] = tl;
+})();
+</script>
+</body>
+</html>

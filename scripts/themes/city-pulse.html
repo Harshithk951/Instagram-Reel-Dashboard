@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>{{STYLESHEET}}</style>
+</head>
+<body>
+<div id="reel" data-composition-id="reel" data-width="1080" data-height="1920"
+     data-start="0" data-duration="{{DURATION_SEC}}">
+
+  <div id="reel-bg" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="0"
+       style="position:absolute;inset:0;background:{{BG_COLOR}}">
+    <canvas id="bg-canvas" style="position:absolute;inset:0;width:1080px;height:1920px;"></canvas>
+  </div>
+
+  <div id="reel-captions" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="10"
+       style="position:absolute;left:7.5%;right:7.5%;bottom:14%;text-align:center;">
+    {{CAPTION_SPANS}}
+  </div>
+
+  <audio src="{{VOICE_PATH}}" id="voice-track"  data-start="0" data-track-index="20"></audio>
+  <audio src="{{BGM_PATH}}"   id="bgm-track"    data-start="0" data-track-index="21" data-volume="0.15"></audio>
+</div>
+
+<script>
+(function(){
+  var tl = gsap.timeline({paused:true});
+  {{SEEDED_PRNG}}
+  var dur = {{DURATION_SEC}};
+
+  var c = document.getElementById("bg-canvas"), ctx = c.getContext("2d");
+  c.width = 1080; c.height = 1920;
+  var bokeh = [];
+  for(var i=0;i<40;i++){
+    bokeh.push({
+      x:rng()*1080, y:rng()*1920,
+      r:5+rng()*35, vx:(rng()-0.5)*0.2, vy:(rng()-0.5)*0.2 - 0.05,
+      alpha:0.1+rng()*0.3, pulse:rng()*6.28
+    });
+  }
+  function drawBokeh(t){
+    ctx.fillStyle="{{BG_COLOR}}";
+    ctx.fillRect(0,0,1080,1920);
+    for(var i=0;i<bokeh.length;i++){
+      var b=bokeh[i];
+      b.x+=b.vx; b.y+=b.vy;
+      if(b.y<-50){b.y=1920+50;b.x=rng()*1080;}
+      if(b.x<-50||b.x>1130){b.vx*=-1;}
+      var a=b.alpha*(0.6+0.4*Math.sin(t*0.5+b.pulse));
+      var grd=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);
+      grd.addColorStop(0,"rgba(255,107,107,"+a.toFixed(2)+")");
+      grd.addColorStop(0.5,"rgba(255,180,50,"+(a*0.3).toFixed(2)+")");
+      grd.addColorStop(1,"rgba(255,107,107,0)");
+      ctx.fillStyle=grd;
+      ctx.beginPath();
+      ctx.arc(b.x,b.y,b.r,0,6.28);
+      ctx.fill();
+    }
+  }
+  tl.call(drawBokeh,[0],0);
+  tl.to({}, {duration:0.05, onUpdate:function(){drawBokeh(tl.time());}}, 0);
+  tl.to({}, {duration:0.05, onUpdate:function(){drawBokeh(tl.time());}}, dur);
+
+  {{CAPTION_RAIL_JS}}
+
+  {{FADES_JS}}
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["reel"] = tl;
+})();
+</script>
+</body>
+</html>

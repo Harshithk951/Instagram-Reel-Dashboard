@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>{{STYLESHEET}}</style>
+</head>
+<body>
+<div id="reel" data-composition-id="reel" data-width="1080" data-height="1920"
+     data-start="0" data-duration="{{DURATION_SEC}}">
+
+  <div id="reel-bg" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="0"
+       style="position:absolute;inset:0;background:{{BG_COLOR}}">
+    <canvas id="bg-canvas" style="position:absolute;inset:0;width:1080px;height:1920px;"></canvas>
+  </div>
+
+  <div id="reel-captions" class="clip" data-start="0" data-duration="{{DURATION_SEC}}"
+       data-track-index="10"
+       style="position:absolute;left:7.5%;right:7.5%;bottom:14%;text-align:center;">
+    {{CAPTION_SPANS}}
+  </div>
+
+  <audio src="{{VOICE_PATH}}" id="voice-track"  data-start="0" data-track-index="20"></audio>
+  <audio src="{{BGM_PATH}}"   id="bgm-track"    data-start="0" data-track-index="21" data-volume="0.15"></audio>
+</div>
+
+<script>
+(function(){
+  var tl = gsap.timeline({paused:true});
+  {{SEEDED_PRNG}}
+  var dur = {{DURATION_SEC}};
+
+  var c = document.getElementById("bg-canvas"), ctx = c.getContext("2d");
+  c.width = 1080; c.height = 1920;
+  var lines=[];
+  var keywords=["function","const","let","return","import","export","class","async","await","if","for","while","map","filter","reduce","console","log","error","try","catch","then","data","props","state","effect","useEffect","useState"];
+  for(var i=0;i<30;i++){
+    var lx=rng()*1080, ly=rng()*1920;
+    var kw=[];
+    for(var j=0;j<5+Math.floor(rng()*10);j++)kw.push(keywords[Math.floor(rng()*keywords.length)]);
+    lines.push({x:lx, y:ly, kw:kw, idx:0, speed:0.3+rng()*0.7, phase:rng()*6.28});
+  }
+  function drawCode(t){
+    ctx.fillStyle="{{BG_COLOR}}";
+    ctx.fillRect(0,0,1080,1920);
+    ctx.font="14px monospace";
+    for(var i=0;i<lines.length;i++){
+      var l=lines[i];
+      var si=Math.floor(t*l.speed+l.phase)%l.kw.length;
+      for(var j=0;j<8;j++){
+        var idx=(si+j)%l.kw.length;
+        var yy=l.y+j*22;
+        if(yy<0||yy>1920)continue;
+        ctx.fillStyle=j===0?"#7ec8e3":"#569cd6";
+        ctx.fillText(l.kw[idx],l.x,yy);
+      }
+    }
+  }
+  tl.call(drawCode,[0],0);
+  tl.to({}, {duration:0.08, onUpdate:function(){drawCode(tl.time());}}, 0);
+  tl.to({}, {duration:0.08, onUpdate:function(){drawCode(tl.time());}}, dur);
+
+  {{CAPTION_RAIL_JS}}
+
+  {{FADES_JS}}
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["reel"] = tl;
+})();
+</script>
+</body>
+</html>

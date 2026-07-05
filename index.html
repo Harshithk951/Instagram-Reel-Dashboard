@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reel Pipeline Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🎬 Reel Pipeline</h1>
+    <div class="header-actions">
+      <button id="btnRender" class="btn btn-primary">Render All</button>
+      <button id="btnAdd" class="btn btn-secondary">+ Add Item</button>
+      <button id="btnClear" class="btn btn-ghost">Clear Work</button>
+    </div>
+  </header>
+
+  <div id="progress" class="hidden">
+    <div class="progress-header"><span id="progressTitle">Running...</span> <span id="progressCount">0/0</span></div>
+    <div class="progress-bar"><div id="progressFill"></div></div>
+    <div id="progressLog"></div>
+  </div>
+
+  <main>
+    <section class="panel queue-panel">
+      <h2>Queue</h2>
+      <div id="queueList"><p class="empty">No items in queue.</p></div>
+    </section>
+
+    <section class="panel output-panel">
+      <h2>Outputs</h2>
+      <div id="outputList"><p class="empty">No renders yet.</p></div>
+    </section>
+  </main>
+
+  <div id="addModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-body">
+      <h2>New Queue Item</h2>
+      <label>ID <input id="newId" placeholder="my-reel-1" pattern="[\w-]+"></label>
+      <label>Script (Telugu)
+        <textarea id="newScript" rows="4" placeholder="Script text for TTS voiceover"></textarea>
+      </label>
+      <label>Caption (Latin-Telugu)
+        <textarea id="newCaption" rows="3" placeholder="Transliterated caption text"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button id="btnCancel" class="btn btn-ghost">Cancel</button>
+        <button id="btnSave" class="btn btn-primary">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

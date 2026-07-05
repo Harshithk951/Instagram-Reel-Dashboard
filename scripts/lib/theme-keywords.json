@@ -1,0 +1,9 @@
+{
+  "neural-grid": ["ai", "artificial intelligence", "machine learning", "neural", "robot", "intelligence", "deep learning", "ml", "agi", "smart", "automation", "యై", "రోబోట్", "ఆటోమేషన్", "మెషిన్ లెర్నింగ్", "న్యూరల్"],
+  "data-stream": ["data", "privacy", "hacking", "security", "crypto", "cryptography", "encryption", "breach", "cyber", "blockchain", "డేటా", "సెక్యూరిటీ", "హ్యాకింగ్", "ప్రైవసీ", "బ్లాక్చెయిన్"],
+  "circuit-flow": ["hardware", "chip", "iot", "device", "mobile", "gadget", "circuit", "processor", "sensor", "arduino", "raspberry pi", "హార్డ్వేర్", "చిప్", "మొబైల్", "గాడ్జెట్", "డివైస్"],
+  "cosmic-ai": ["future tech", "agi", "space", "amazing tech", "breakthrough", "revolution", "next gen", "quantum", "superintelligence", "singularity", "future", "వండర్", "అద్భుతం", "భవిష్యత్", "స్పేస్"],
+  "code-editor": ["programming", "app", "software", "dev", "code", "developer", "framework", "api", "javascript", "python", "react", "web", "frontend", "backend", "కోడ్", "ప్రోగ్రామింగ్", "సాఫ్ట్వేర్", "యాప్"],
+  "minimal-mono": ["productivity", "tips", "tutorial", "how to", "guide", "tech tips", "general", "basics", "introduction", "beginner", "tech news", "news", "update", "సాధారణ", "ట్యుటోరియల్", "టిప్స్"],
+  "city-pulse": ["smart city", "5g", "connectivity", "transport", "urban", "city", "network", "infrastructure", "electric vehicle", "ev", "telecom", "స్మార్ట్ సిటీ", "5జి", "నెట్వర్క్", "సిటీ", "ట్రాన్స్పోర్ట్"]
+}
