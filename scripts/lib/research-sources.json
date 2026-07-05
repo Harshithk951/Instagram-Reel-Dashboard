@@ -1,0 +1,11 @@
+[
+  { "tool": "Cursor", "category": "code-editor", "query": "Cursor changelog new feature" },
+  { "tool": "GitHub Copilot", "category": "code-editor", "query": "GitHub Copilot new feature announcement" },
+  { "tool": "Figma", "category": "canvas", "query": "Figma new feature release notes" },
+  { "tool": "Canva", "category": "canvas", "query": "Canva AI new feature" },
+  { "tool": "Claude", "category": "chat", "query": "Anthropic Claude new feature launch" },
+  { "tool": "ChatGPT", "category": "chat", "query": "OpenAI ChatGPT new feature launch" },
+  { "tool": "Gemini", "category": "chat", "query": "Google Gemini new feature launch" },
+  { "tool": "Perplexity", "category": "chat", "query": "Perplexity AI new feature" },
+  { "tool": "General Viral", "category": "chat", "query": "AI tool viral reel trending India" }
+]
